@@ -325,3 +325,79 @@ const ASSOC = [
   {t:"Classes Linux",c:"ordo",p:[["FIFO","256 priorités, pas de time slice"],["Round-robin","Time slice + une file par priorité"],["Other","Classe par défaut, priorité dynamique"]]},
   {t:"Types d'OS",c:"intro",p:[["Parallèle","Étroitement couplés"],["Distribué","Faiblement couplés"],["Hybride","Batch + interactif"],["Interactif","Partage du temps"]]}
 ];
+
+// ---------- Plan d'action jusqu'au contrôle (vendredi 18/12) ----------
+// m = mode à lancer, ch = chapitres présélectionnés
+const PLAN = [
+  {j:"Mardi 15 · soir", d:"45 min", but:"Composants : tout ce qui est chiffres et matériel", t:[
+    {id:"ma1",x:"Lire les fiches du chapitre I",m:"fiches",ch:["comp"]},
+    {id:"ma2",x:"Flashcards chapitre I : marquer ce que tu sais",m:"flash",ch:["comp"]},
+    {id:"ma3",x:"QCM chapitre I (20 questions) : objectif 80 % ou plus",m:"qcm",ch:["comp"]},
+    {id:"ma4",x:"Relier : mémoires et ponts de la carte mère",m:"assoc",ch:["comp"]}
+  ]},
+  {j:"Mercredi 16", d:"1 h 30", but:"Intro aux OS et processus (définitions par cœur)", t:[
+    {id:"me1",x:"Fiches chapitres II et III",m:"fiches",ch:["intro","proc"]},
+    {id:"me2",x:"Flashcards II et III",m:"flash",ch:["intro","proc"]},
+    {id:"me3",x:"QCM chapitre II",m:"qcm",ch:["intro"]},
+    {id:"me4",x:"QCM chapitre III",m:"qcm",ch:["proc"]},
+    {id:"me5",x:"Textes à trous II et III (vocabulaire exact)",m:"trous",ch:["intro","proc"]},
+    {id:"me6",x:"Lire les pièges des chapitres I à III",m:"pieges",ch:["comp","intro","proc"]},
+    {id:"me7",x:"Vider « À revoir »",m:"revoir"}
+  ]},
+  {j:"Jeudi 17 · journée", d:"1 h 30", but:"Noyau et gestion des processus (théorie, pas les algos)", t:[
+    {id:"je1",x:"Fiches noyau et ordonnancement",m:"fiches",ch:["noyau","ordo"]},
+    {id:"je2",x:"Flashcards noyau et ordonnancement",m:"flash",ch:["noyau","ordo"]},
+    {id:"je3",x:"QCM noyau et ordonnancement",m:"qcm",ch:["noyau","ordo"]},
+    {id:"je4",x:"Vrai / Faux noyau et ordonnancement",m:"vf",ch:["noyau","ordo"]},
+    {id:"je5",x:"Quiz pièges sur tout le cours",m:"pieges-quiz"}
+  ]},
+  {j:"Jeudi 17 · soir", d:"45 min", but:"Conditions réelles", t:[
+    {id:"js1",x:"Examen blanc n°1 (note-la)",m:"exam"},
+    {id:"js2",x:"Vider « À revoir »",m:"revoir"},
+    {id:"js3",x:"Examen blanc n°2 : objectif 16/20 ou plus",m:"exam"}
+  ]},
+  {j:"Vendredi 18 · matin", d:"20 min", but:"Réactiver, rien de nouveau", t:[
+    {id:"ve1",x:"Relire tous les pièges",m:"pieges"},
+    {id:"ve2",x:"Flashcards « pas encore sues » uniquement",m:"flash"},
+    {id:"ve3",x:"Un Vrai / Faux rapide pour se chauffer",m:"vf"}
+  ]}
+];
+
+// ---------- Pièges : l'erreur qu'on fait souvent, et la bonne version ----------
+const PIEGES = [
+  {c:"comp",s:7,f:"Le SouthBridge relie le CPU et la RAM.",v:"C'est le NorthBridge (composants rapides : CPU, RAM, PCI Express). Le SouthBridge gère les lents : USB, PCI/ISA, BIOS, SATA. Moyen mnémo : Nord = en haut, près du CPU."},
+  {c:"comp",s:7,f:"Le NorthBridge existe toujours comme puce séparée.",v:"Depuis 2011, il est souvent intégré directement dans le CPU."},
+  {c:"comp",s:12,f:"Le cache L2 est partagé entre les cœurs.",v:"L1 et L2 sont dédiés à chaque cœur. Seul L3 est partagé. L1 est en plus découpé en L1 Instruction et L1 Data."},
+  {c:"comp",s:21,f:"Une ROM ne peut jamais être réécrite.",v:"« Pas forcément non réinscriptible ! » : EPROM, EEPROM et Flash se réécrivent. ROM = non volatile."},
+  {c:"comp",s:21,f:"La mémoire Flash (SSD, clé USB) est une mémoire vive.",v:"Le cours la classe dans les mémoires mortes (ROM), et comme support électronique de stockage de masse."},
+  {c:"comp",s:20,f:"La SRAM est la mémoire principale (barrettes DDR).",v:"La mémoire principale est de la DRAM (DDR3 SDRAM). La SRAM sert de cache L1 dans certains CPU."},
+  {c:"comp",s:17,f:"Un GPU est plus puissant par cœur qu'un CPU.",v:"L'inverse : GPU = faible perf par cœur mais énormément de cœurs (fortement parallèle). CPU = forte perf par cœur, parallélisme modéré."},
+  {c:"comp",s:24,f:"La DDR est plus rapide que la GDDR.",v:"GDDR 7 Gbps > DDR 4,8 Gbps dans le tableau du cours."},
+  {c:"comp",s:22,f:"Le Blu-ray est magnétique, comme le disque dur.",v:"Optique : Laser Disk, CD, DVD, Blu-ray. Magnétique : disquette, bande, HDD."},
+  {c:"intro",s:27,f:"Parallèle = faiblement couplé, distribué = étroitement couplé.",v:"C'est l'inverse : Parallèle = étroitement couplés, Distribué = faiblement couplés."},
+  {c:"intro",s:27,f:"Un OS hybride mélange temps-réel et batch.",v:"Hybride = batch + interactif."},
+  {c:"intro",s:39,f:"Un poste de travail actuel est multitâche multi-utilisateur.",v:"Poste de travail : multitâche MONO-utilisateur. Serveur : multitâche MULTI-utilisateur."},
+  {c:"intro",s:36,f:"Multiprogrammation et temps partagé, c'est la même chose.",v:"Multiprogrammé (1965-75) : on change de programme pendant les E/S. Temps partagé (1970-80) : une tranche de temps par utilisateur, interactif, 1 utilisateur ↔ 1 terminal."},
+  {c:"intro",s:25,f:"Les logiciels de base se limitent à l'OS.",v:"Deux rôles : gérer les ressources (l'OS) ET les translations interne ↔ externe (compilation, édition de liens, chargement)."},
+  {c:"proc",s:42,f:"Le thread est l'unité lourde, le processus l'unité légère.",v:"Processus = lourd (ses propres ressources). Thread = léger (seulement une pile et une copie des registres)."},
+  {c:"proc",s:43,f:"Les threads d'un processus partagent aussi leur pile.",v:"Ils partagent mémoire et fichiers, mais chacun a sa propre pile (stack) et sa copie des registres."},
+  {c:"proc",s:47,f:"Un processus bloqué redevient directement actif à la fin de son E/S.",v:"Il passe OBLIGATOIREMENT par activable avant d'être actif."},
+  {c:"proc",s:50,f:"Zombie = processus bloqué sous Linux.",v:"Zombie = TERMINÉ mais encore référencé. Bloqué (Linux) = suspendu par une intervention extérieure, PAS terminé."},
+  {c:"proc",s:54,f:"Le Real UID sert au contrôle d'accès.",v:"Real UID = qui a lancé le processus. Effective UID = celui qui sert au contrôle d'accès. Pareil pour les GID."},
+  {c:"proc",s:56,f:"init a le PID 0, et le compteur repart à 1.",v:"init a le PID 1. Quand la limite (32768 par défaut) est atteinte, le compteur repart à 2."},
+  {c:"proc",s:53,f:"La table des processus est triée par priorité croissante.",v:"Par priorité DÉCROISSANTE."},
+  {c:"proc",s:57,f:"Un fils crée automatiquement un nouveau groupe.",v:"Par défaut, il appartient au groupe de son père. L'ID d'un groupe = le PID de son leader."},
+  {c:"noyau",s:63,f:"Les applications tournent en mode maître (superviseur).",v:"Applications = mode esclave (user). OS = mode maître (superviseur)."},
+  {c:"noyau",s:63,f:"Un overflow provoque une interruption externe.",v:"Interne : overflow, adresse invalide, opcode. Externe : due aux périphériques."},
+  {c:"noyau",s:64,f:"Lors d'une interruption, on traite d'abord, puis on identifie la source.",v:"Ordre : détection → sauvegarde partielle du contexte → identification de la source → traitement → reprise."},
+  {c:"noyau",s:60,f:"Les primitives de synchronisation du noyau sont read / write.",v:"Wait / Signal."},
+  {c:"ordo",s:69,f:"En coopératif, un processus plus prioritaire interrompt l'actif dès son arrivée.",v:"Ça, c'est le PRÉEMPTIF. En coopératif, l'actif garde le CPU jusqu'à blocage, fin ou fin de sa tranche."},
+  {c:"ordo",s:70,f:"Priorité aux tâches courtes : priorité proportionnelle au temps CPU.",v:"INVERSEMENT proportionnelle au temps CPU estimé."},
+  {c:"ordo",s:72,f:"En Round-Robin, un nouveau processus passe en tête de liste.",v:"Il est ajouté en FIN de liste."},
+  {c:"ordo",s:73,f:"En files rétroactives, un processus remonte d'une file après chaque tranche.",v:"Il DESCEND dans la file suivante. Nouveaux = 1re file. On sert le 1er de la 1re file non vide."},
+  {c:"ordo",s:80,f:"Dans l'étude de cas, une priorité 5 passe avant une priorité 3.",v:"Dans l'étude de cas du cours, le plus PETIT nombre passe en premier (P3 prio 3 passe devant P2 prio 5). Vérifie toujours la convention donnée dans l'énoncé."},
+  {c:"ordo",s:108,f:"La classe FIFO de Linux a une tranche de temps.",v:"Pas de time slice, d'où le risque de boucles infinies. 256 niveaux de priorité, droits root."},
+  {c:"ordo",s:109,f:"La classe par défaut sous Linux est FIFO.",v:"La classe par défaut est « Other ». FIFO et Round-robin demandent des droits root."},
+  {c:"ordo",s:109,f:"Dans la classe Other, un processus prêt voit sa priorité augmenter.",v:"Prêt → priorité DIMINUE. Suspendu → priorité AUGMENTE. (C'est contre-intuitif, retiens-le.)"},
+  {c:"ordo",s:109,f:"Les processus Other passent avant FIFO et Round-robin.",v:"Ils ne sont considérés que s'il n'y a AUCUN processus FIFO ou RR activable."}
+];

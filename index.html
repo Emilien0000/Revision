@@ -99,9 +99,9 @@ const norm = s => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replac
 // ---------- stockage ----------
 const KEY="sysinfo-revision-v1";
 let store; try{store=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){store={}}
-store.wrong ??= {}; store.stats ??= {ok:0,ko:0}; store.known ??= {};
+store.wrong ??= {}; store.stats ??= {ok:0,ko:0}; store.known ??= {}; store.plan ??= {};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}};
-const qid = (type,o) => type+":"+(o.q||o.r);
+const qid = (type,o) => type+":"+(o.id||o.q||o.r);
 function mark(type,o,ok){
   ok?store.stats.ok++:store.stats.ko++;
   const id=qid(type,o);
@@ -127,11 +127,11 @@ const inCh = o => chaps.has(o.c);
 
 // ---------- navigation ----------
 const MODES = [
-  ["home","Accueil"],["qcm","QCM"],["vf","Vrai / Faux"],["flash","Flashcards"],
+  ["home","Accueil"],["plan","Plan"],["pieges","Pièges"],["qcm","QCM"],["vf","Vrai / Faux"],["flash","Flashcards"],
   ["trous","Texte à trous"],["assoc","Relier"],["exam","Examen blanc"],["revoir","À revoir"],["fiches","Fiches"]
 ];
 let cur="home";
-function go(m){ cur=m; renderNav(); window.scrollTo(0,0); ({home,qcm,vf,flash,trous,assoc,exam,revoir,fiches})[m](); }
+function go(m,ch){ if(ch) chaps=new Set(ch); if(m==="pieges-quiz"){cur="pieges";renderNav();window.scrollTo(0,0);return piegesQuiz();} cur=m; renderNav(); window.scrollTo(0,0); ({home,plan,pieges,qcm,vf,flash,trous,assoc,exam,revoir,fiches})[m](); }
 function renderNav(){
   $("#nav").innerHTML = MODES.map(([k,v])=>`<button class="${k===cur?"on":""}" data-m="${k}">${v}${k==="revoir"&&Object.keys(store.wrong).length?` (${Object.keys(store.wrong).length})`:""}</button>`).join("");
   $("#nav").querySelectorAll("button").forEach(b=>b.onclick=()=>go(b.dataset.m));
@@ -143,7 +143,10 @@ function home(){
   app.innerHTML=`<div class="home">
     <h2>Entraîne-toi sur tout le cours.</h2>
     <p style="color:var(--muted);margin:0">${QCM.length} QCM · ${VF.length} vrai/faux · ${FLASH.length} flashcards · ${TROUS.length} textes à trous · ${ASSOC.length} exercices à relier. Chaque réponse renvoie au numéro de diapo.</p>
+    ${planBanner()}
     <div class="modes">
+      <button class="mode" data-g="plan"><b>Plan jusqu'à vendredi</b><span>Ce qu'il faut faire chaque jour, coche au fur et à mesure</span></button>
+      <button class="mode" data-g="pieges"><b>Pièges</b><span>${PIEGES.length} erreurs fréquentes, et un quiz pour les éviter</span></button>
       <button class="mode" data-g="qcm"><b>QCM</b><span>4 choix, correction et explication immédiates</span></button>
       <button class="mode" data-g="vf"><b>Vrai / Faux</b><span>Rafale rapide, pièges classiques</span></button>
       <button class="mode" data-g="flash"><b>Flashcards</b><span>Recto / verso, marque ce que tu sais</span></button>
@@ -162,7 +165,8 @@ function home(){
     <div class="row"><button class="btn alt" id="reset">Remettre à zéro ma progression</button></div>
   </div>`;
   app.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>go(b.dataset.g));
-  $("#reset").onclick=()=>{ store={wrong:{},stats:{ok:0,ko:0},known:{}}; save(); renderNav(); home(); };
+  app.querySelectorAll("[data-pl]").forEach(b=>b.onclick=()=>go("plan"));
+  $("#reset").onclick=()=>{ store={wrong:{},stats:{ok:0,ko:0},known:{},plan:{}}; save(); renderNav(); home(); };
 }
 
 // ---------- moteur de quiz générique ----------
@@ -243,7 +247,7 @@ function vf(){ runQuiz(shuffle(VF.filter(inCh)).slice(0,20).map(o=>({type:"vf",o
 function trous(){ runQuiz(shuffle(TROUS.filter(inCh)).slice(0,15).map(o=>({type:"trou",o})),{title:"Texte à trous",showFilters:true,rerun:trous}); }
 
 function revoir(){
-  const all=[...QCM.map(o=>({type:"qcm",o})),...VF.map(o=>({type:"vf",o})),...TROUS.map(o=>({type:"trou",o}))];
+  const all=[...QCM.map(o=>({type:"qcm",o})),...VF.map(o=>({type:"vf",o})),...TROUS.map(o=>({type:"trou",o})),...piegeItems()];
   const items=all.filter(x=>store.wrong[qid(x.type,x.o)]);
   if(!items.length){ app.innerHTML=`<div class="card"><p class="q">Rien à revoir pour l'instant.</p><p>Chaque erreur en QCM, vrai/faux ou texte à trous arrive ici. Elle disparaît après 2 bonnes réponses.</p><div class="row"><button class="btn" onclick="go('qcm')">Faire un QCM</button></div></div>`; return; }
   runQuiz(shuffle(items),{title:"À revoir",onEnd:(ok,n)=>{defaultEnd(ok,n,[]); renderNav();}});
@@ -315,6 +319,46 @@ function fiches(){
     `<h3>${v}</h3>${FLASH.filter(f=>f.c===k).map(f=>`<div class="item"><span class="s">diapo ${f.s}</span><b>${esc(f.r)}</b><div>${esc(f.v)}</div></div>`).join("")}`).join("")}</div>`;
   bindFilters(fiches);
 }
+
+// ---------- plan ----------
+const planTasks = () => PLAN.flatMap(d=>d.t);
+function planBanner(){
+  const all=planTasks(), done=all.filter(t=>store.plan[t.id]).length;
+  const next=all.find(t=>!store.plan[t.id]);
+  const day=PLAN.find(d=>d.t.includes(next));
+  return `<div class="card" style="margin-top:18px;border-color:var(--acc)"><div class="meta"><span>Plan d'action · contrôle vendredi</span><span>${done}/${all.length} tâches</span></div>
+    <div class="bar"><i style="width:${100*done/all.length}%"></i></div>
+    ${next?`<p style="margin:0 0 10px">Prochaine tâche (${esc(day.j)}) : <b>${esc(next.x)}</b></p><div class="row" style="margin:0"><button class="btn" id="nt">Commencer</button><button class="btn alt" data-pl>Voir tout le plan</button></div>`:`<p style="margin:0"><b>Plan terminé.</b> Tu es prêt pour vendredi.</p>`}</div>`;
+}
+document.addEventListener("click",e=>{ if(e.target.id==="nt"){ const t=planTasks().find(t=>!store.plan[t.id]); if(t){ store.plan[t.id]=1; save(); go(t.m,t.ch||Object.keys(CHAPITRES)); } }});
+function plan(){
+  app.innerHTML=`<div class="fiche"><h2 style="margin:0 0 6px">Plan d'action jusqu'au contrôle</h2>
+    <p style="color:var(--muted);margin:0 0 6px">Environ 4 h 30 au total, réparties sur 4 jours. Clique sur une tâche pour la lancer avec les bons chapitres déjà sélectionnés, puis coche-la.</p>
+    <p style="color:var(--muted);margin:0">Règle d'or : si un QCM est sous 80 %, passe par « À revoir » avant d'avancer.</p>
+    ${PLAN.map(d=>`<h3>${esc(d.j)} · ${esc(d.d)}</h3><p style="margin:-4px 0 10px;color:var(--muted)">${esc(d.but)}</p>
+      ${d.t.map(t=>`<div class="item" style="display:flex;gap:12px;align-items:center">
+        <input type="checkbox" data-ck="${t.id}" ${store.plan[t.id]?"checked":""} style="width:22px;height:22px;flex:none;accent-color:var(--acc)">
+        <span style="flex:1;${store.plan[t.id]?"text-decoration:line-through;color:var(--muted)":""}">${esc(t.x)}</span>
+        <button class="btn alt" data-run="${t.id}" style="padding:7px 12px;font-size:14px">Lancer</button></div>`).join("")}`).join("")}
+    <h3>Le jour du contrôle</h3>
+    <div class="item"><div>Lis chaque question jusqu'au bout : beaucoup de pièges se jouent sur un mot (dédié / partagé, interne / externe, croissant / décroissant, préemptif / coopératif).
+Pour l'ordonnancement, vérifie d'abord la convention de priorité et si le système est préemptif ou coopératif.
+Écris les états avec la notation du cours : a (activable), A (actif), B (bloqué), - (terminé).
+Garde 5 minutes à la fin pour relire.</div></div></div>`;
+  app.querySelectorAll("[data-ck]").forEach(c=>c.onchange=()=>{ c.checked?store.plan[c.dataset.ck]=1:delete store.plan[c.dataset.ck]; save(); plan(); });
+  app.querySelectorAll("[data-run]").forEach(b=>b.onclick=()=>{ const t=planTasks().find(t=>t.id===b.dataset.run); store.plan[t.id]=1; save(); go(t.m,t.ch||Object.keys(CHAPITRES)); });
+}
+
+// ---------- pièges ----------
+function piegeItems(){ return PIEGES.map((p,i)=>({type:"qcm",o:{id:"piege"+i,c:p.c,s:p.s,q:"Laquelle de ces deux affirmations est juste ?",o:[p.v,p.f],a:0,e:"Le piège : « "+p.f+" »"}})); }
+function pieges(){
+  app.innerHTML=`<div class="fiche">${filtersHTML()}
+    <div class="row" style="margin:0 0 6px"><button class="btn" id="pq">Lancer le quiz pièges</button><span class="hint" style="margin:0">${PIEGES.filter(inCh).length} pièges dans les chapitres choisis</span></div>
+    ${Object.entries(CHAPITRES).filter(([k])=>chaps.has(k)).map(([k,v])=>`<h3>${v}</h3>${PIEGES.filter(p=>p.c===k).map(p=>`<div class="item"><span class="s">diapo ${p.s}</span>
+      <div style="color:var(--ko)"><b style="display:inline">✗</b> ${esc(p.f)}</div><div style="color:var(--ok);margin-top:4px"><b style="display:inline">✓</b> ${esc(p.v)}</div></div>`).join("")}`).join("")}</div>`;
+  bindFilters(pieges); $("#pq").onclick=piegesQuiz;
+}
+function piegesQuiz(){ runQuiz(shuffle(piegeItems().filter(x=>inCh(x.o))),{title:"Quiz pièges",showFilters:true,rerun:piegesQuiz}); }
 
 go("home");
 </script>
