@@ -77,6 +77,9 @@ input.t{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;
 .vf .opt{text-align:center;font-weight:600;font-size:17px}
 .res li{margin-bottom:10px}
 .res .w{color:var(--ko)}
+figure.sl{margin:12px 0 0}figure.sl img{width:100%;max-width:720px;display:block;border:1px solid var(--line);border-radius:8px;background:#fff}
+figure.sl figcaption{font:12px var(--mono);color:var(--muted);margin-top:4px}
+details.sl{margin-top:8px}details.sl summary{cursor:pointer;color:var(--acc);font-size:13.5px}
 kbd{font:12px var(--mono);border:1px solid var(--line);border-radius:4px;padding:0 5px;background:var(--chip)}
 </style>
 </head>
@@ -94,6 +97,8 @@ const $ = s => document.querySelector(s);
 const app = $("#app");
 const shuffle = a => { a=[...a]; for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]} return a; };
 const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const slideImg = n => `<figure class="sl"><img loading="lazy" src="img/d${String(n).padStart(3,"0")}.jpg" alt="Diapo ${n} du cours"><figcaption>Diapo ${n}</figcaption></figure>`;
+const slideDet = n => `<details class="sl"><summary>Voir la diapo ${n}</summary>${slideImg(n)}</details>`;
 const norm = s => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/\s+/g," ").trim();
 
 // ---------- stockage ----------
@@ -190,14 +195,14 @@ function runQuiz(items, {title, onEnd, timer, showFilters, rerun, instantFeedbac
     app.innerHTML=`${showFilters?filtersHTML():""}
       <div class="bar"><i style="width:${100*i/items.length}%"></i></div>
       <div class="card"><div class="meta"><span>${title} · ${i+1}/${items.length}</span><span>${CHAPITRES[o.c]} · diapo ${o.s}</span>${timer?`<span class="timer" id="tm">00:00</span>`:`<span class="score">${ok} ✓</span>`}</div>
-      ${body}<div id="fb"></div></div>`;
+      ${o.fig?slideImg(o.fig):""}${body}<div id="fb"></div></div>`;
     if(showFilters) bindFilters(rerun);
     if(timer) tick();
     const done=(good,expl)=>{
       if(good)ok++; else errs.push({type,o});
       mark(type,o,good);
       if(!instantFeedback){ i++; return show(); }
-      $("#fb").innerHTML=`<div class="exp"><b style="color:var(${good?"--ok":"--ko"})">${good?"Correct":"Faux"}.</b> ${esc(expl)}</div>
+      $("#fb").innerHTML=`<div class="exp"><b style="color:var(${good?"--ok":"--ko"})">${good?"Correct":"Faux"}.</b> ${esc(expl)}${o.fig===o.s?"":slideImg(o.s)}</div>
         <div class="row"><button class="btn" id="nx">Suivant <kbd style="background:none;color:#fff;border-color:#fff8">Entrée</kbd></button></div>`;
       $("#nx").focus(); $("#nx").onclick=()=>{i++;show();};
     };
@@ -262,7 +267,7 @@ function exam(){
     runQuiz(items,{title:"Examen",timer:true,instantFeedback:false,onEnd:(ok,n,errs,sec)=>{
       const note=(20*ok/n).toFixed(1);
       app.innerHTML=`<div class="card"><p class="q">Note : ${note}/20</p><p class="score">${ok}/${n} bonnes réponses · ${sec/60|0} min ${sec%60} s</p>
-      ${errs.length?`<h3>Corrigé de tes erreurs</h3><ul class="res">${errs.map(({type,o})=>`<li><b>${esc(o.q)}</b><br><span class="w">→ ${type==="qcm"?esc(o.o[o.a]):(o.v?"VRAI":"FAUX")}</span><br><small>${esc(o.e)} (diapo ${o.s})</small></li>`).join("")}</ul>`:"<p>Parfait.</p>"}
+      ${errs.length?`<h3>Corrigé de tes erreurs</h3><ul class="res">${errs.map(({type,o})=>`<li><b>${esc(o.q)}</b><br><span class="w">→ ${type==="qcm"?esc(o.o[o.a]):(o.v?"VRAI":"FAUX")}</span><br><small>${esc(o.e)}</small>${slideDet(o.s)}</li>`).join("")}</ul>`:"<p>Parfait.</p>"}
       <div class="row"><button class="btn" id="again">Nouvel examen</button></div></div>`;
       $("#again").onclick=exam; renderNav();
     }});
@@ -278,7 +283,7 @@ function flash(){
     app.innerHTML=`${filtersHTML()}
       <div class="row" style="margin:0 0 12px"><label class="hint" style="margin:0"><input type="checkbox" id="ou" ${onlyUnknown?"checked":""}> Seulement les cartes pas encore sues</label></div>
       <div class="card flip" id="fc"><div class="meta"><span>${i+1}/${list.length}</span><span>${CHAPITRES[f.c]} · diapo ${f.s}</span><span>${store.known[f.r]?"✓ sue":""}</span></div>
-      ${flipped?`<div class="face" style="font-size:15px;color:var(--muted);margin-bottom:10px">${esc(f.r)}</div><div class="back">${esc(f.v)}</div>`:`<div class="face">${esc(f.r)}</div><div class="hint">Récite la réponse, puis clique ou appuie sur <kbd>Espace</kbd> pour retourner</div>`}
+      ${flipped?`<div class="face" style="font-size:15px;color:var(--muted);margin-bottom:10px">${esc(f.r)}</div><div class="back">${esc(f.v)}</div><div onclick="event.stopPropagation()" style="text-align:left">${slideDet(f.s)}</div>`:`<div class="face">${esc(f.r)}</div><div class="hint">Récite la réponse, puis clique ou appuie sur <kbd>Espace</kbd> pour retourner</div>`}
       </div>
       <div class="row"><button class="btn alt" id="pv">← Précédente</button><button class="btn red" id="no">À revoir</button><button class="btn grn" id="yes">Je sais</button><button class="btn alt" id="nx2">Suivante →</button></div>`;
     bindFilters(flash);
@@ -316,7 +321,7 @@ function assoc(){
 
 function fiches(){
   app.innerHTML=`<div class="fiche">${filtersHTML()}${Object.entries(CHAPITRES).filter(([k])=>chaps.has(k)).map(([k,v])=>
-    `<h3>${v}</h3>${FLASH.filter(f=>f.c===k).map(f=>`<div class="item"><span class="s">diapo ${f.s}</span><b>${esc(f.r)}</b><div>${esc(f.v)}</div></div>`).join("")}`).join("")}</div>`;
+    `<h3>${v}</h3>${FLASH.filter(f=>f.c===k).map(f=>`<div class="item"><span class="s">diapo ${f.s}</span><b>${esc(f.r)}</b><div>${esc(f.v)}</div>${slideDet(f.s)}</div>`).join("")}`).join("")}</div>`;
   bindFilters(fiches);
 }
 
@@ -355,7 +360,7 @@ function pieges(){
   app.innerHTML=`<div class="fiche">${filtersHTML()}
     <div class="row" style="margin:0 0 6px"><button class="btn" id="pq">Lancer le quiz pièges</button><span class="hint" style="margin:0">${PIEGES.filter(inCh).length} pièges dans les chapitres choisis</span></div>
     ${Object.entries(CHAPITRES).filter(([k])=>chaps.has(k)).map(([k,v])=>`<h3>${v}</h3>${PIEGES.filter(p=>p.c===k).map(p=>`<div class="item"><span class="s">diapo ${p.s}</span>
-      <div style="color:var(--ko)"><b style="display:inline">✗</b> ${esc(p.f)}</div><div style="color:var(--ok);margin-top:4px"><b style="display:inline">✓</b> ${esc(p.v)}</div></div>`).join("")}`).join("")}</div>`;
+      <div style="color:var(--ko)"><b style="display:inline">✗</b> ${esc(p.f)}</div><div style="color:var(--ok);margin-top:4px"><b style="display:inline">✓</b> ${esc(p.v)}</div>${slideDet(p.s)}</div>`).join("")}`).join("")}</div>`;
   bindFilters(pieges); $("#pq").onclick=piegesQuiz;
 }
 function piegesQuiz(){ runQuiz(shuffle(piegeItems().filter(x=>inCh(x.o))),{title:"Quiz pièges",showFilters:true,rerun:piegesQuiz}); }
